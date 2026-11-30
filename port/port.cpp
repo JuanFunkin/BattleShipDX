@@ -51,6 +51,7 @@
 #endif
 #include "renderdoc_trigger.h"
 #include "port_log.h"
+#include "enhancements/ModSwitch.h"
 #include "fighter_registry.h"
 #include "focus.h"
 #include "shaders/fast3d_shader_manifest.h"
@@ -505,6 +506,11 @@ void MountModsDir() {
 	auto try_mount = [&](const fs::path& p) {
 		const std::string path = p.generic_string();
 		if (existing.contains(path)) {
+			return;
+		}
+		/* Mods turned off in the Mods menu (and Smash Remix when its switch is off) are not mounted. */
+		if (ssb64::modswitch::IsDisabled(ssb64::modswitch::KeyForPath(path))) {
+			port_log("SSB64: skipped disabled mod -> %s\n", path.c_str());
 			return;
 		}
 		if (am->AddArchive(path)) {

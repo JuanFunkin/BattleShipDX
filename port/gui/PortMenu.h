@@ -33,6 +33,7 @@ class PortMenu : public Ship::Menu {
     void AddMenuSettings();
     void AddMenuAssets();
     void AddMenuNetplay();
+    void AddMenuSmashRemix();
     void AddMenuDevTools();
     void AddMenuAbout();
 #ifndef DISABLE_SCRIPTING

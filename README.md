@@ -23,7 +23,7 @@ Keep this list up to date: every new feature gets a line here.
 - **Desync detection** (state hashes + `SSB64 NetSync` log lines) and syncing of the host's save data/settings so unlock differences don't desync 1P runs.
 - Local ports 2–4 are disabled while a room is open.
 - **Host settings win online**: during a match every player uses the host's comp-ruleset / neutral-spawns / CPU level / bonus-stage / tap-jump settings, so different local settings can't cause a desync. When a match is cancelled, the reason is shown on screen.
-- **Host-chosen stage** for VS Mode (or random), selectable before and while the room is open (Network → Match Options).
+- **Host-chosen stage** for VS Mode (or random), selectable before and while the room is open (Network → Online → Match options).
 - **Room cheats**: the host can enable infinite jumps / shield / stocks, 0% damage or CPU at 999% for *everyone* in the match; they turn off when the room closes.
 - Details and update log: [`docs/netplay.md`](docs/netplay.md).
 
@@ -41,7 +41,8 @@ Keep this list up to date: every new feature gets a line here.
 - Reorganised top bar: **Settings, Enhancements, Controls, Network, Dev Tools, About**. Mods live in Settings, Audio Editor and Cheats in Enhancements, input mapping in Controls, extraction/paths/diagnostics/netplay debug in Dev Tools, and a BattleShipDX About page with the original credits.
 - **Android** (arm64-v8a and armeabi-v7a APKs from the *Android (APK)* workflow) with online play over Tailscale or ZeroTier. See [`docs/android_battleshipdx.md`](docs/android_battleshipdx.md). Configurable touch controls (position, size, opacity, floating stick, jump button), a more comfortable stick, Audio Editor with an **Import music** picker, and a NEON-enabled 32-bit build that defaults to 480p. Experimental.
 - **New-release notice**: when a newer release is published on GitHub, the menu shows a clickable message at the top right that opens the releases page. Release builds take their version from the git tag automatically (`release.yml` / `android.yml` on tag pushes); local builds never show it.
-- **Network → LAN Online / Match Options / How to Play**, laid out like the Ship of Harkinian menus.
+- **Network → Online**: one page with the lobby, the host's match options and the tutorial, laid out like the Ship of Harkinian menus.
+- **Mods menu** (top bar): a *Smash Remix* switch (loads or skips a Smash Remix pack found in the mods folder) and *Installed Mods* (every mod with its own on/off switch, applied on restart). Future mods are managed there too. See [`docs/modding.md`](docs/modding.md#mods-menu).
 
 ### Mod and texture tooling
 
@@ -355,6 +356,7 @@ PRs are welcome from anyone. If you're opening a bug report, the most useful thi
 - High-resolution texture pack: *SSB Reloaded* by [GhostlyDark](https://github.com/GhostlyDark), distributed separately at [evilgames.eu](https://evilgames.eu/texture-packs/ssb-reloaded.htm#pc). Not bundled with this repository or its builds — the port loads it only if you download it yourself.
 - Reference ports I learned from and adapted code from: [Starship](https://github.com/HarbourMasters/Starship) (SF64) and [Ship of Harkinian](https://github.com/HarbourMasters/Shipwright) (OoT) — both MIT-licensed by The Harbour Masters; see [`LICENSE`](LICENSE) for the per-file attribution.
 - Reference ports I learned from but did not borrow code from: [SM64 PC Port](https://github.com/sm64-port/sm64-port) (SM64), [SpaghettiKart](https://github.com/HarbourMasters/SpaghettiKart) (MK64).
+- Smash Remix: a community mod by its own team (see [ssbwiki.com/Smash_Remix](https://ssbwiki.com/Smash_Remix)). It is not part of this repository; BattleShipDX only provides the switch to load a Remix pack you install yourself.
 - Port work: me ([JRickey](https://github.com/JRickey)), with an enormous amount of help, debugging, and feature suggestions from contributors in our Discord server.
 
 This project is **not affiliated with, endorsed by, or authorized by Nintendo.** It is a personal, non-commercial research and preservation effort. Do not upload ROMs, extracted `.o2r` archives, or any other Nintendo-owned data to issues or pull requests.

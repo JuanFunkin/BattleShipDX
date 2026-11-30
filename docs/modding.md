@@ -240,3 +240,20 @@ MOD_EXIT() {
 | Event catalog | `port/hooks/list/EngineEvent.h`, `port/hooks/list/FighterEvent.h` |
 | Runtime loader / mod mount | `port/port.cpp` (`MountModsDir`), `port/mods/` |
 | Packaging helper | `cmake/ModO2R.cmake`, `tools/merge_mod.py` |
+
+
+---
+
+## Mods menu
+
+The top bar has a **Mods** section (all platforms):
+
+- **Smash Remix**: master switch for any Smash Remix pack found in the mods folder (a folder with `manifest.json`, or a
+  `.o2r` / `.otr` / `.zip` whose name contains "remix"). Off = the pack is not mounted at the next start. The Remix fighters,
+  stages and modes are not bundled with BattleShipDX and need the C mod loader (desktop only).
+- **Installed Mods** (desktop): every mounted mod with state, author, description and an **Enabled** checkbox. Disabled mods
+  are skipped at startup (a restart is needed) and stay listed under "Switched off" so they can be switched back on.
+
+The switches are stored in the config as `gMods.Disabled` (keys separated by `|`; a key is the folder or archive name in
+lowercase, without the extension) and `gMods.SmashRemix`. Code: `port/enhancements/ModSwitch.{h,cpp}`; the loader check is
+in `MountModsDir` (`port/port.cpp`).

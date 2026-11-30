@@ -23,6 +23,7 @@
 #include <ship/scripting/ScriptLoader.h>
 #include "../mods/HookManager.h"
 #include "../mods/ModRegistry.h"
+#include "../enhancements/ModSwitch.h"
 
 namespace ssb64 { void MountModsDir(); void UnmountMissingMods(); }
 #endif
@@ -1678,8 +1679,8 @@ void PortMenu::AddMenuAudioEditor() {
 #ifndef DISABLE_SCRIPTING
 
 void PortMenu::AddMenuMods() {
-    WidgetPath path = { "Settings", "Script Mods", SECTION_COLUMN_1 };
-    AddSidebarEntry("Settings", "Script Mods", 1);
+    WidgetPath path = { "Mods", "Installed Mods", SECTION_COLUMN_1 };
+    AddSidebarEntry("Mods", "Installed Mods", 1);
     AddWidget(path, "mods_panel", WIDGET_CUSTOM)
         .CustomFunction([](WidgetInfo&) {
             // --- Action bar -------------------------------------------------
@@ -1717,6 +1718,22 @@ void PortMenu::AddMenuMods() {
                                      sizeof(filter));
 
             ImGui::Separator();
+
+            // Mods switched off earlier are not mounted, so they are listed here to be switched back on.
+            {
+                namespace ms = ssb64::modswitch;
+                bool header = false;
+                for (const std::string& key : ms::DisabledKeys()) {
+                    if (ms::IsRemixKey(key)) continue; // controlled from the Smash Remix page
+                    if (!header) { ImGui::TextUnformatted("Switched off (applies on restart):"); header = true; }
+                    ImGui::PushID(key.c_str());
+                    ImGui::BulletText("%s", key.c_str());
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Switch on")) { ms::SetDisabled(key, false); ms::SaveSettings(); }
+                    ImGui::PopID();
+                }
+                if (header) ImGui::Separator();
+            }
 
             if (s_modList.empty()) {
                 ImGui::TextWrapped("No mods found. Drop a mod folder or .o2r into the mods/ "
@@ -1786,6 +1803,21 @@ void PortMenu::AddMenuMods() {
                 }
                 if (!mod.note.empty()) {
                     ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.20f, 1.0f), "%s", mod.note.c_str());
+                }
+                {
+                    namespace ms = ssb64::modswitch;
+                    const std::string key = ms::KeyForPath(mod.archivePath);
+                    if (ms::IsRemixKey(key)) {
+                        ImGui::TextDisabled("Switch it on/off in Mods > Smash Remix.");
+                    } else {
+                        bool enabled = !ms::IsDisabled(key);
+                        if (ImGui::Checkbox("Enabled", &enabled)) {
+                            ms::SetDisabled(key, !enabled);
+                            ms::SaveSettings();
+                        }
+                        ImGui::SameLine();
+                        ImGui::TextDisabled("(applies on restart)");
+                    }
                 }
 
                 ImGui::PopID();
@@ -1963,7 +1995,7 @@ void RenderLanOnline(WidgetInfo&) {
         }
 
         NpHeader("Host a game (you are Player 1)");
-        ImGui::TextDisabled("Game mode, stage, players, rules and cheats are set in \"Match Options\".");
+        ImGui::TextDisabled("Game mode, stage, players, rules and cheats are set in \"Match options\" below.");
         if (UIWidgets::Button("Host game", ButtonOptions().Size(Sizes::Inline).Color(Colors::Green)
                                               .Tooltip("Opens a room and takes you to the VS character select."))) {
             U.Save();
@@ -2015,11 +2047,11 @@ void RenderLanOnline(WidgetInfo&) {
         if (costumeChanged) { U.ApplyHost(); U.Save(); }
         if (np_get_mode() == 1) {
             ImGui::TextWrapped("1P Mode: you are on the character select screen. Pick your fighter, then press Start. "
-                               "Difficulty and lives come from \"Match Options\". Your friends join the run as Player 2 and 3.");
+                               "Difficulty and lives come from \"Match options\" below. Your friends join the run as Player 2 and 3.");
         } else {
             ImGui::TextWrapped("VS Mode: go to the VS character select, pick P1 and the rules, then press Start. "
                                "Connected players are pulled into the match with the fighter they chose. "
-                               "The stage can be forced from \"Match Options\".");
+                               "The stage can be forced from \"Match options\" below.");
         }
     } else {
         NpHeader("Your fighter");
@@ -2123,11 +2155,11 @@ void RenderMatchOptions(WidgetInfo&) {
 void RenderNetHelp(WidgetInfo&) {
     NpHeader("How it works");
     ImGui::BulletText("The host is Player 1. Up to 3 friends can join as Player 2, 3 and 4.");
-    ImGui::BulletText("HOST: open \"LAN Online\", press \"Host game\" and share your IP (Radmin / ZeroTier / Tailscale / LAN) and the port.");
+    ImGui::BulletText("HOST: open \"Online\", press \"Host game\" and share your IP (Radmin / ZeroTier / Tailscale / LAN) and the port.");
     ImGui::BulletText("JOINERS: type the host's IP and the same port, choose your fighter and press \"Join game\".");
-    ImGui::BulletText("HOST: choose the rules (and the stage in \"Match Options\" if you want), then press START.");
+    ImGui::BulletText("HOST: choose the rules (and the stage in \"Match options\" if you want), then press START.");
     ImGui::BulletText("Each player uses their own controller on port 1 of their own PC.");
-    ImGui::BulletText("Lag or stuttering? The host can raise the input delay in \"Match Options\".");
+    ImGui::BulletText("Lag or stuttering? The host can raise the input delay in \"Match options\".");
     ImGui::BulletText("If someone disconnects during a match, the match ends for everybody.");
     ImGui::BulletText("VS Mode: 2 to 4 players fight each other.");
     ImGui::BulletText("1P Mode (experimental): up to 3 players play the story mode together as allies.");
@@ -2136,21 +2168,74 @@ void RenderNetHelp(WidgetInfo&) {
 
 } // namespace
 
+// "Mods > Smash Remix": switch for the Smash Remix pack(s) found in the mods folder.
+namespace {
+void RenderSmashRemix(WidgetInfo&) {
+    namespace ms = ssb64::modswitch;
+    ImGui::TextWrapped("Smash Remix is a large community mod for Super Smash Bros. 64 that adds new fighters, stages, items and modes. "
+                       "BattleShipDX loads a Smash Remix pack from your mods folder when this switch is on, and leaves it out "
+                       "when it is off. The base game is never modified.");
+    NpHeader("Switch");
+    bool on = ms::RemixEnabled();
+    if (NpCheck("Enable Smash Remix", &on, "Loads the Smash Remix pack(s) from the mods folder the next time the game starts.")) {
+        ms::SetRemixEnabled(on);
+        ms::SaveSettings();
+    }
+    ImGui::TextDisabled("Changes apply the next time you start the game.");
+
+    NpHeader("Installed packs");
+    const std::vector<ms::FoundPack> packs = ms::FindRemixPacks();
+    if (packs.empty()) {
+        ImGui::TextWrapped("No Smash Remix pack found. Put the pack (a folder with manifest.json, or a .o2r / .zip whose name contains "
+                           "\"Remix\") into one of these folders and restart:");
+        for (const std::string& d : ms::ModFolders()) ImGui::BulletText("%s", d.c_str());
+    } else {
+        for (const ms::FoundPack& p : packs) {
+            ImGui::BulletText("%s  -  %s", p.name.c_str(), on ? "will load" : "off");
+            ImGui::TextDisabled("    %s", p.path.c_str());
+        }
+    }
+
+    NpHeader("What works today");
+#if defined(DISABLE_SCRIPTING) || defined(__ANDROID__)
+    ImGui::TextWrapped("This build cannot run the C mod loader (desktop only), so custom fighters and game logic from Smash Remix are not "
+                       "available here. The switch is kept so the setting follows you between builds.");
+#else
+    ImGui::BulletText("Engine side is in place: custom fighter registry, per-fighter hooks and 1P-mode hooks.");
+    ImGui::BulletText("The Remix fighters, stages and modes themselves are not bundled; they must come from a pack made for this port.");
+    ImGui::BulletText("Work in progress: porting Remix content to native C mods, step by step.");
+#endif
+    UIWidgets::Spacer(4.0f);
+    ImGui::TextDisabled("Smash Remix is made by its own team and is not part of BattleShipDX. See ssbwiki.com/Smash_Remix.");
+}
+} // namespace
+
+void PortMenu::AddMenuSmashRemix() {
+    WidgetPath path = { "Mods", "Smash Remix", SECTION_COLUMN_1 };
+    AddSidebarEntry("Mods", "Smash Remix", 1);
+    AddWidget(path, "Smash Remix", WIDGET_SEPARATOR_TEXT);
+    AddWidget(path, "Smash Remix Panel", WIDGET_CUSTOM).RaceDisable(false).CustomFunction(RenderSmashRemix);
+}
+
+// "Online": one page with the lobby, the host's match options and the tutorial.
+namespace {
+void RenderOnlineAll(WidgetInfo& w) {
+    RenderLanOnline(w);
+    UIWidgets::Spacer(6.0f);
+    if (ImGui::CollapsingHeader("Match options (the host decides)", ImGuiTreeNodeFlags_DefaultOpen)) {
+        RenderMatchOptions(w);
+    }
+    if (ImGui::CollapsingHeader("How to play online")) {
+        RenderNetHelp(w);
+    }
+}
+} // namespace
+
 void PortMenu::AddMenuNetplay() {
-    WidgetPath path = { "Network", "LAN Online", SECTION_COLUMN_1 };
-    AddSidebarEntry("Network", "LAN Online", 1);
-    AddWidget(path, "LAN Online (up to 4 players)", WIDGET_SEPARATOR_TEXT);
-    AddWidget(path, "LAN Online Panel", WIDGET_CUSTOM).RaceDisable(false).CustomFunction(RenderLanOnline);
-
-    path.sidebarName = "Match Options";
-    AddSidebarEntry("Network", "Match Options", 1);
-    AddWidget(path, "Match Options", WIDGET_SEPARATOR_TEXT);
-    AddWidget(path, "Match Options Panel", WIDGET_CUSTOM).RaceDisable(false).CustomFunction(RenderMatchOptions);
-
-    path.sidebarName = "How to Play";
-    AddSidebarEntry("Network", "How to Play", 1);
-    AddWidget(path, "How to Play Online", WIDGET_SEPARATOR_TEXT);
-    AddWidget(path, "How to Play Panel", WIDGET_CUSTOM).RaceDisable(false).CustomFunction(RenderNetHelp);
+    WidgetPath path = { "Network", "Online", SECTION_COLUMN_1 };
+    AddSidebarEntry("Network", "Online", 1);
+    AddWidget(path, "Online (up to 4 players)", WIDGET_SEPARATOR_TEXT);
+    AddWidget(path, "Online Panel", WIDGET_CUSTOM).RaceDisable(false).CustomFunction(RenderOnlineAll);
 }
 
 namespace {
@@ -2286,16 +2371,18 @@ void PortMenu::AddMenuAbout() {
 }
 
 void PortMenu::AddMenuElements() {
-    // Top bar order: Settings, Enhancements, Controls, Network, Dev Tools, About.
+    // Top bar order: Settings, Enhancements, Controls, Network, Mods, Dev Tools, About.
     AddMenuEntry("Settings", CVAR_SETTING("Menu.SettingsSidebarSection"));
     AddMenuEntry("Enhancements", CVAR_SETTING("Menu.EnhancementsSidebarSection"));
     AddMenuEntry("Controls", CVAR_SETTING("Menu.ControlsSidebarSection"));
     AddMenuEntry("Network", CVAR_SETTING("Menu.NetworkSidebarSection"));
+    AddMenuEntry("Mods", CVAR_SETTING("Menu.ModsSidebarSection"));
     AddMenuEntry("Dev Tools", CVAR_SETTING("Menu.DevToolsSidebarSection"));
     AddMenuEntry("About", CVAR_SETTING("Menu.AboutSidebarSection"));
 
     AddMenuSettings();
     AddMenuNetplay();
+    AddMenuSmashRemix();
     AddMenuAssets();
 #ifndef DISABLE_SCRIPTING
     AddMenuMods();
