@@ -1,13 +1,44 @@
+diff --git a/src/ft/ftcommon/ftcommondamage.c b/src/ft/ftcommon/ftcommondamage.c
+index 6520627..6ffcd63 100644
+--- a/src/ft/ftcommon/ftcommondamage.c
++++ b/src/ft/ftcommon/ftcommondamage.c
+@@ -1,6 +1,7 @@
+ #include <ft/fighter.h>
+ #include <it/item.h>
+ #ifdef PORT
++extern float port_remix_di_mul(int is_vs, float vanilla);
+ #include <if/ifscreenflash.h>
+ #endif
+ 
+@@ -250,9 +251,16 @@ void ftCommonDamageCommonProcLagUpdate(GObj *fighter_gobj)
+             if ((fp->tap_stick_x < FTCOMMON_DAMAGE_SMASH_DI_BUFFER_TICS_MAX) || (fp->tap_stick_y < FTCOMMON_DAMAGE_SMASH_DI_BUFFER_TICS_MAX))
+             {
+                 Vec3f *translate = &DObjGetStruct(fighter_gobj)->translate.vec.f;
++#ifdef PORT
++                f32 di_mul = port_remix_di_mul((gSCManagerBattleState->game_type != nSCBattleGameType1PGame && gSCManagerBattleState->game_type != nSCBattleGameTypeBonus), FTCOMMON_DAMAGE_SMASH_DI_RANGE_MUL);
++#define DI_MUL di_mul
++#else
++#define DI_MUL FTCOMMON_DAMAGE_SMASH_DI_RANGE_MUL
++#endif
+ 
+-                translate->x += fp->input.pl.stick_range.x * FTCOMMON_DAMAGE_SMASH_DI_RANGE_MUL;
+-                translate->y += fp->input.pl.stick_range.y * FTCOMMON_DAMAGE_SMASH_DI_RANGE_MUL;
++                translate->x += fp->input.pl.stick_range.x * DI_MUL;
++                translate->y += fp->input.pl.stick_range.y * DI_MUL;
++#undef DI_MUL
+ 
+                 fp->tap_stick_x = fp->tap_stick_y = FTINPUT_STICKBUFFER_TICS_MAX;
+             }
 diff --git a/src/ft/ftparam.c b/src/ft/ftparam.c
-index bd8ed16..2931462 100644
+index bd8ed16..45cfcfb 100644
 --- a/src/ft/ftparam.c
 +++ b/src/ft/ftparam.c
 @@ -10,6 +10,8 @@ extern void func_80026738_27338(void *arg0);
  extern alSoundEffect* func_800269C0_275C0(u16);
  
  #ifdef PORT
-+extern float port_remix_hitstun_divisor(void);
-+extern int port_remix_hitlag_params(float *mul, float *constant);
++extern float port_remix_hitstun_divisor(int is_vs);
++extern int port_remix_hitlag_params(int is_vs, float *mul, float *constant);
  extern void *portFixupFTTexturePartContainer(void *container);
  #include <port_log.h>
  #include "fighter_registry.h"
@@ -16,7 +47,7 @@ index bd8ed16..2931462 100644
  f32 ftParamGetHitStun(f32 knockback)
  {
 +#ifdef PORT
-+    return knockback / port_remix_hitstun_divisor();
++    return knockback / port_remix_hitstun_divisor((gSCManagerBattleState->game_type != nSCBattleGameType1PGame && gSCManagerBattleState->game_type != nSCBattleGameTypeBonus));
 +#else
      return knockback / 1.875F;
 +#endif
@@ -30,7 +61,7 @@ index bd8ed16..2931462 100644
 +#ifdef PORT
 +    {
 +        f32 rmul, rconst;
-+        if (port_remix_hitlag_params(&rmul, &rconst) != 0)
++        if (port_remix_hitlag_params((gSCManagerBattleState->game_type != nSCBattleGameType1PGame && gSCManagerBattleState->game_type != nSCBattleGameTypeBonus), &rmul, &rconst) != 0)
 +        {
 +            hitlag_tics = (s32) ( (damage * rmul) + rconst ) * hitlag_mul;
 +        }

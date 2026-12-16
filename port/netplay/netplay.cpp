@@ -96,9 +96,10 @@ int port_enhancement_cpu_level_9(void);
 int port_enhancement_bonus_stages_enabled(void);
 int port_enhancement_tap_jump_disabled(int player_index);
 int port_cheat_unlock_all_active(void);
+uint32_t port_remix_local_bits(void);
 }
 
-// Simulation-affecting settings, packed: bit0 comp ruleset, 1 neutral spawns, 2 CPU lvl 9, 3 bonus stages, 4-7 tap jump off (P1-P4).
+// Simulation-affecting settings, packed: bit0 comp ruleset, 1 neutral spawns, 2 CPU lvl 9, 3 bonus stages, 4-7 tap jump off (P1-P4), 8-14 Smash Remix gameplay.
 // During an online match every peer uses the host's bits instead of its own CVars (np_setting_override), so a
 // different local setting can no longer cause a desync.
 static uint32_t LocalSettingsBits() {
@@ -108,6 +109,7 @@ static uint32_t LocalSettingsBits() {
     if (port_enhancement_cpu_level_9()) b |= 1u << 2;
     if (port_enhancement_bonus_stages_enabled()) b |= 1u << 3;
     for (int i = 0; i < 4; i++) if (port_enhancement_tap_jump_disabled(i)) b |= 1u << (4 + i);
+    b |= port_remix_local_bits() << 8; // Smash Remix gameplay options (bits 8-14)
     return b;
 }
 int np_setting_override(int bit, int local) {

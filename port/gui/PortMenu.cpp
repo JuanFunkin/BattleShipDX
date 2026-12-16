@@ -2199,9 +2199,12 @@ void RenderSmashRemix(WidgetInfo&) {
     NpHeader("Gameplay (from Smash Remix)");
     {
         static const char *kHitstun[] = { "Normal", "Melee" };
+        static const char *kDI[] = { "Normal", "Japanese", "Ultimate" };
         static const char *kHitlag[] = { "Normal", "Japanese", "Melee", "Ultimate", "None" };
         int hs = CVarGetInteger("gMods.Remix.Hitstun", 0);
         int hl = CVarGetInteger("gMods.Remix.Hitlag", 0);
+        int di = CVarGetInteger("gMods.Remix.DI", 0);
+        if (di < 0 || di > 2) di = 0;
         if (hs < 0 || hs > 1) hs = 0;
         if (hl < 0 || hl > 4) hl = 0;
         bool changed = false;
@@ -2209,18 +2212,21 @@ void RenderSmashRemix(WidgetInfo&) {
         for (int i = 0; i < 2; i++) { ImGui::SameLine(); if (ImGui::RadioButton(kHitstun[i], hs == i)) { hs = i; changed = true; } }
         ImGui::TextUnformatted("Hitlag");
         for (int i = 0; i < 5; i++) { ImGui::SameLine(); ImGui::PushID(100 + i); if (ImGui::RadioButton(kHitlag[i], hl == i)) { hl = i; changed = true; } ImGui::PopID(); }
+        ImGui::TextUnformatted("DI");
+        for (int i = 0; i < 3; i++) { ImGui::SameLine(); ImGui::PushID(200 + i); if (ImGui::RadioButton(kDI[i], di == i)) { di = i; changed = true; } ImGui::PopID(); }
         if (changed) {
+            CVarSetInteger("gMods.Remix.DI", di);
             CVarSetInteger("gMods.Remix.Hitstun", hs);
             CVarSetInteger("gMods.Remix.Hitlag", hl);
             ms::SaveSettings();
         }
-        ImGui::TextDisabled("Offline only: online matches always use the normal values. Needs the Smash Remix switch on.");
+        ImGui::TextDisabled("Online, everyone plays with the host's choices. Versus only: 1P Classic and Bonus stay vanilla. Needs the Smash Remix switch on.");
     }
 
     NpHeader("What works today");
 #if defined(DISABLE_SCRIPTING) || defined(__ANDROID__)
     ImGui::TextWrapped("This build cannot run the C mod loader (desktop only), so custom fighters and game logic from Smash Remix are not "
-                       "available here. The switch is kept so the setting follows you between builds.");
+                       "available here. The gameplay options above do work here; the switch is kept so the setting follows you between builds.");
 #else
     ImGui::BulletText("Engine side is in place: custom fighter registry, per-fighter hooks and 1P-mode hooks.");
     ImGui::BulletText("The Remix fighters, stages and modes themselves are not bundled; they must come from a pack made for this port.");

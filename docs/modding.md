@@ -259,4 +259,4 @@ lowercase, without the extension) and `gMods.SmashRemix`. Code: `port/enhancemen
 in `MountModsDir` (`port/port.cpp`).
 
 ### Smash Remix gameplay toggles
-`port/enhancements/RemixGameplay.cpp` exposes hitstun/hitlag modes (CVars `gMods.Remix.Hitstun`, `gMods.Remix.Hitlag`) to the decomp through `patches/decomp-remix.patch` (applied after `decomp-netplay.patch`). Values follow Remix's Toggles. They are vanilla while an online match runs and when the Smash Remix switch is off.
+`port/enhancements/RemixGameplay.cpp` exposes hitstun / hitlag / DI modes (CVars `gMods.Remix.Hitstun`, `.Hitlag`, `.DI`) to the decomp through `patches/decomp-remix.patch` (applied after `decomp-netplay.patch`). Values follow Remix's Toggles. They only apply in versus (1P Classic/Bonus stay vanilla). Online they travel in the netplay settings bits 8-14, so everyone uses the host's choices (protocol version 4: update both sides).
