@@ -50,6 +50,7 @@ jobs:
             echo "Netplay patch already applied."
           else
             git apply --whitespace=nowarn ../patches/decomp-netplay.patch
+            git apply --whitespace=nowarn ../patches/decomp-remix.patch
             echo "Netplay patch applied."
           fi
           git status --short

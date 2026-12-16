@@ -257,3 +257,6 @@ The top bar has a **Mods** section (all platforms):
 The switches are stored in the config as `gMods.Disabled` (keys separated by `|`; a key is the folder or archive name in
 lowercase, without the extension) and `gMods.SmashRemix`. Code: `port/enhancements/ModSwitch.{h,cpp}`; the loader check is
 in `MountModsDir` (`port/port.cpp`).
+
+### Smash Remix gameplay toggles
+`port/enhancements/RemixGameplay.cpp` exposes hitstun/hitlag modes (CVars `gMods.Remix.Hitstun`, `gMods.Remix.Hitlag`) to the decomp through `patches/decomp-remix.patch` (applied after `decomp-netplay.patch`). Values follow Remix's Toggles. They are vanilla while an online match runs and when the Smash Remix switch is off.

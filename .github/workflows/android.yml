@@ -33,6 +33,7 @@ jobs:
             echo "Patch already applied."
           else
             git apply --whitespace=nowarn ../patches/decomp-netplay.patch
+            git apply --whitespace=nowarn ../patches/decomp-remix.patch
             echo "Patch applied."
           fi
       - uses: actions/setup-java@v6

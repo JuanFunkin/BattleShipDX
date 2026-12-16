@@ -42,7 +42,7 @@ Keep this list up to date: every new feature gets a line here.
 - **Android** (arm64-v8a and armeabi-v7a APKs from the *Android (APK)* workflow) with online play over Tailscale or ZeroTier. See [`docs/android_battleshipdx.md`](docs/android_battleshipdx.md). Configurable touch controls (position, size, opacity, floating stick, jump button), a more comfortable stick, Audio Editor with an **Import music** picker, and a NEON-enabled 32-bit build that defaults to 480p. Experimental.
 - **New-release notice**: when a newer release is published on GitHub, the menu shows a clickable message at the top right that opens the releases page. Release builds take their version from the git tag automatically (`release.yml` / `android.yml` on tag pushes); local builds never show it.
 - **Network → Online**: one page with the lobby, the host's match options and the tutorial, laid out like the Ship of Harkinian menus.
-- **Mods menu** (top bar): a *Smash Remix* switch (loads or skips a Smash Remix pack found in the mods folder) and *Installed Mods* (every mod with its own on/off switch, applied on restart). Future mods are managed there too. See [`docs/modding.md`](docs/modding.md#mods-menu).
+- **Mods menu** (top bar): a *Smash Remix* switch (loads or skips a Smash Remix pack found in the mods folder) and *Installed Mods* (every mod with its own on/off switch, applied on restart). Future mods are managed there too. Smash Remix gameplay options (Hitstun Normal/Melee, Hitlag Normal/Japanese/Melee/Ultimate/None) are ported natively; they apply offline only. See [`docs/modding.md`](docs/modding.md#mods-menu).
 
 ### Mod and texture tooling
 

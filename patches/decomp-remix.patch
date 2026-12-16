@@ -1,0 +1,41 @@
+diff --git a/src/ft/ftparam.c b/src/ft/ftparam.c
+index bd8ed16..2931462 100644
+--- a/src/ft/ftparam.c
++++ b/src/ft/ftparam.c
+@@ -10,6 +10,8 @@ extern void func_80026738_27338(void *arg0);
+ extern alSoundEffect* func_800269C0_275C0(u16);
+ 
+ #ifdef PORT
++extern float port_remix_hitstun_divisor(void);
++extern int port_remix_hitlag_params(float *mul, float *constant);
+ extern void *portFixupFTTexturePartContainer(void *container);
+ #include <port_log.h>
+ #include "fighter_registry.h"
+@@ -1667,7 +1669,11 @@ f32 ftParamGetGroundHazardKnockback(s32 percent_damage, s32 recent_damage, s32 h
+ // 0x800EA1B0
+ f32 ftParamGetHitStun(f32 knockback)
+ {
++#ifdef PORT
++    return knockback / port_remix_hitstun_divisor();
++#else
+     return knockback / 1.875F;
++#endif
+ }
+ 
+ // 0x800EA1C0
+@@ -1678,6 +1684,15 @@ s32 ftParamGetHitLag(s32 damage, s32 status_id, f32 hitlag_mul)
+ #else
+     s32 hitlag_tics = (s32) ( (damage * (1.0F / 3.0F) ) + 4.0F ) * hitlag_mul;
+ #endif
++#ifdef PORT
++    {
++        f32 rmul, rconst;
++        if (port_remix_hitlag_params(&rmul, &rconst) != 0)
++        {
++            hitlag_tics = (s32) ( (damage * rmul) + rconst ) * hitlag_mul;
++        }
++    }
++#endif
+ 
+     if ((status_id == nFTCommonStatusSquat) || (status_id == nFTCommonStatusSquatWait))
+     {
